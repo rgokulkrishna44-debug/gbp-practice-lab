@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GBP Practice Lab — fake shop, real workflow</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--gblue:#1a73e8;--gblue2:#8ab4f8;--gtext:#202124;--gsub:#5f6368;--gline:#dadce0;--gbg:#f8f9fa;--gcard:#fff;--ggreen:#137333;--gred:#d93025;--gyellow:#f9ab00}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Roboto,-apple-system,"Segoe UI",Arial,sans-serif;background:#e8eaed;color:var(--gtext);font-size:14px}
+button{font:inherit;cursor:pointer}
+a{color:var(--gblue);text-decoration:none}
+.hidden{display:none!important}
+/* top chrome */
+.chrome{background:#fff;border-bottom:1px solid var(--gline);padding:0 20px;height:64px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:50}
+.logo{font-size:20px;font-weight:500;letter-spacing:-.5px}
+.logo b{color:var(--gblue)}
+.logo small{font-size:11px;color:var(--gsub);display:block;font-weight:400;letter-spacing:.08em;text-transform:uppercase}
+.steps{display:flex;gap:4px;margin-left:auto;align-items:center}
+.step{font-size:12px;color:var(--gsub);padding:6px 12px;border-radius:16px;white-space:nowrap}
+.step.on{background:#e8f0fe;color:var(--gblue);font-weight:600}
+.step.done{color:var(--ggreen)}
+.reset{margin-left:10px;font-size:12px;color:var(--gred);border:1px solid var(--gline);background:#fff;border-radius:16px;padding:6px 14px}
+/* layout */
+.wrap{max-width:1060px;margin:0 auto;padding:28px 18px 80px}
+.screen{display:none}
+.screen.on{display:block;animation:fin .4s ease}
+@keyframes fin{from{opacity:0;transform:translateY(10px)}to{opacity:1}}
+.card{background:var(--gcard);border:1px solid var(--gline);border-radius:12px;box-shadow:0 1px 3px rgba(60,64,67,.12)}
+h1{font-size:24px;font-weight:400;margin-bottom:6px}
+h2{font-size:18px;font-weight:500;margin-bottom:10px}
+.sub{color:var(--gsub);font-size:14px;margin-bottom:20px}
+.tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:#fef7e0;color:#8a6d00;border:1px solid #f9d67c;border-radius:10px;padding:3px 9px;margin-bottom:14px}
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--gblue);background:var(--gblue);color:#fff;border-radius:4px;padding:10px 22px;font-weight:500;font-size:14px;min-height:42px}
+.btn:hover{background:#1765cc;box-shadow:0 1px 3px rgba(60,64,67,.3)}
+.btn.ghost{background:#fff;color:var(--gblue)}
+.btn.ghost:hover{background:#f6f9fe}
+.btn.danger{background:#fff;color:var(--gred);border-color:var(--gline)}
+.btn.big{font-size:16px;padding:13px 34px}
+.btn[disabled]{opacity:.5;pointer-events:none}
+/* phone mock */
+.phone{width:100%;max-width:390px;margin:0 auto;background:#fff;border:1px solid var(--gline);border-radius:28px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.18)}
+.phone .status{height:26px;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:11px;color:var(--gsub)}
+.gmaps{background:#fff;min-height:560px}
+.gmaps .searchbar{margin:12px 14px;background:#f1f3f4;border-radius:24px;padding:11px 16px;font-size:14px;color:var(--gsub);display:flex;align-items:center;gap:10px}
+.gmaps .searchbar .dot{width:16px;height:16px;border-radius:50%;background:#ea4335;flex-shrink:0}
+.gcard{margin:0 14px 16px;border:1px solid #e3e1dc;border-radius:14px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.gcard .ph{height:170px;background:linear-gradient(135deg,#4a2c17,#2E1A0E);display:flex;align-items:flex-end;padding:10px}
+.gcard .ph span{background:rgba(0,0,0,.45);color:#fff;font-size:10px;padding:3px 8px;border-radius:6px}
+.gpad{padding:14px 16px}
+.gname{font-size:19px;font-weight:600}
+.gsub-line{font-size:13px;color:var(--gsub);margin-top:2px}
+.grate{font-size:13px;color:var(--gsub);margin:8px 0;display:flex;gap:6px;align-items:center}
+.stars{color:#f4b400;letter-spacing:1px}
+.gmiss{padding:0 16px 14px;display:flex;flex-direction:column;gap:5px}
+.gmiss span{font-size:12px;color:#b3261e;display:flex;gap:6px;align-items:center}
+.gactions{display:flex;gap:8px;padding:0 14px 14px}
+.gbtn{flex:1;text-align:center;border:1px solid var(--gline);border-radius:8px;padding:9px 4px;font-size:12.5px;font-weight:600;color:var(--gsub)}
+.gbtn.primary{color:var(--gblue);background:#e8f0fe;border-color:transparent}
+/* gbp dashboard */
+.dash{display:grid;grid-template-columns:210px 1fr;gap:0;background:#fff;border:1px solid var(--gline);border-radius:12px;overflow:hidden;min-height:560px}
+@media(max-width:720px){.dash{grid-template-columns:1fr}.dside{flex-direction:row;overflow-x:auto;border-right:none;border-bottom:1px solid var(--gline)}}
+.dside{background:#f8f9fa;border-right:1px solid var(--gline);padding:14px 10px;display:flex;flex-direction:column;gap:2px}
+.ditem{padding:10px 12px;border-radius:8px;font-size:13.5px;color:var(--gtext);cursor:pointer;text-align:left;background:none;border:none;width:100%}
+.ditem:hover{background:#e8f0fe}
+.ditem.on{background:#e8f0fe;color:var(--gblue);font-weight:600}
+.dmain{padding:24px;overflow:auto}
+.field{margin-bottom:18px}
+.field label{display:block;font-size:13px;font-weight:500;margin-bottom:6px}
+.field input[type=text],.field input[type=tel],.field input[type=url],.field textarea,.field select{width:100%;border:1px solid var(--gline);border-radius:4px;padding:11px 12px;font:inherit;font-size:14px}
+.field textarea{min-height:110px;resize:vertical}
+.field .hint{font-size:12px;color:var(--gsub);margin-top:4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--gline);border-radius:16px;padding:7px 14px;font-size:13px;background:#fff}
+.chip.on{background:#e8f0fe;border-color:var(--gblue);color:var(--gblue);font-weight:600}
+.savebar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--gline);padding:14px 0;display:flex;gap:12px;align-items:center}
+.saved{font-size:13px;color:var(--ggreen);font-weight:500}
+/* tables/lists */
+.trow{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #f0f0f0;font-size:14px;gap:10px}
+.trow:last-child{border:none}
+.badge{font-size:11px;font-weight:700;border-radius:10px;padding:3px 9px}
+.b-green{background:#e6f4ea;color:var(--ggreen)}.b-red{background:#fce8e6;color:var(--gred)}.b-blue{background:#e8f0fe;color:var(--gblue)}.b-gray{background:#f1f3f4;color:var(--gsub)}
+/* posts */
+.postitem{border:1px solid var(--gline);border-radius:10px;padding:14px;margin-bottom:12px}
+.postitem .ptag{font-size:11px;font-weight:700;text-transform:uppercase;color:var(--gblue);letter-spacing:.05em}
+.postitem .ptxt{margin:6px 0;font-size:14px}
+.postitem .pmeta{font-size:12px;color:var(--gsub);display:flex;gap:10px;align-items:center}
+/* reviews */
+.rev{border-bottom:1px solid #f0f0f0;padding:14px 0}
+.rev .rname{font-weight:600;font-size:14px;display:flex;gap:8px;align-items:center}
+.rev .rtext{font-size:13.5px;color:#3c4043;margin:6px 0}
+.rev .rreply{background:#e6f4ea;border-radius:8px;padding:9px 12px;font-size:13px;margin-top:8px;color:#137333}
+.rev .rreply.pending{background:#fef7e0;color:#8a6d00}
+.replybox{display:flex;gap:8px;margin-top:10px}
+.replybox input{flex:1;border:1px solid var(--gline);border-radius:4px;padding:9px 12px;font:inherit}
+/* verify */
+.verify-steps{display:grid;gap:12px;margin:18px 0}
+.vstep{display:flex;gap:14px;align-items:flex-start;border:1px solid var(--gline);border-radius:10px;padding:16px;background:#fff}
+.vstep .n{width:30px;height:30px;border-radius:50%;background:#e8f0fe;color:var(--gblue);display:flex;align-items:center;justify-content:center;font-weight:600;flex-shrink:0}
+.vstep.done .n{background:var(--ggreen);color:#fff}
+.vstep p{font-size:13.5px;color:var(--gsub)}
+.vstep.done p{color:var(--gtext)}
+.progress{height:8px;background:#e8eaed;border-radius:4px;overflow:hidden;margin:14px 0}
+.progress i{display:block;height:100%;background:var(--gblue);width:0;transition:width .3s}
+/* insights */
+.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+.stat{background:#f8f9fa;border:1px solid var(--gline);border-radius:10px;padding:16px}
+.stat b{font-size:26px;font-weight:500;display:block}
+.stat span{font-size:12px;color:var(--gsub)}
+.simtag{font-size:11px;color:var(--gsub);font-style:italic}
+/* misc */
+.two{display:grid;gap:20px}
+@media(min-width:860px){.two{grid-template-columns:1fr 1fr}}
+.center{text-align:center}
+.mt{margin-top:16px}.mb{margin-bottom:16px}
+.listcheck{list-style:none;display:grid;gap:8px}
+.listcheck li{display:flex;gap:10px;align-items:flex-start;font-size:13.5px}
+.listcheck li::before{content:"✓";color:var(--ggreen);font-weight:700}
+.okbox{background:#e6f4ea;border:1px solid #ceead6;border-radius:10px;padding:14px 16px;font-size:13.5px;color:#137333}
+.warnbox{background:#fef7e0;border:1px solid #f9d67c;border-radius:10px;padding:14px 16px;font-size:13.5px;color:#8a6d00}
+.input-inline{border:1px solid var(--gline);border-radius:4px;padding:9px 12px;font:inherit;width:100%}
+.mini-map{height:180px;border-radius:10px;background:linear-gradient(135deg,#e8f0fe,#f1f3f4);display:flex;align-items:center;justify-content:center;color:var(--gsub);font-size:13px;border:1px solid var(--gline);margin:10px 0}
+</style>
+</head>
+<body>
+
+<header class="chrome">
+  <div class="logo">Google<b>Business</b> Profile<small>Practice Lab · fake shop</small></div>
+  <nav class="steps" id="steps"></nav>
+  <button class="reset" id="resetBtn" type="button">↺ Reset lab</button>
+</header>
+
+<main class="wrap">
+
+<!-- ============ SCREEN 0 : INTRO ============ -->
+<section class="screen on" id="s-intro">
+  <span class="tag">Practice environment — nothing touches real Google</span>
+  <h1>Welcome to the GBP Practice Lab</h1>
+  <p class="sub">You'll take a <b>fake coffee shop</b> through the exact client workflow: find the listing on Maps → claim it → verify → fill every field → publish posts → reply to reviews → watch the customer-facing listing update live.</p>
+  <div class="card" style="padding:20px;margin-bottom:20px">
+    <h2>Your fake shop</h2>
+    <div class="trow"><span><b>Kadal Coffee House</b> <span class="badge b-gray">unclaimed listing</span></span><span>4, Cross Street, Sai Baba Colony,<br>Coimbatore 641011</span></div>
+    <div class="trow"><span>Hours</span><span>Daily 7:00 AM – 9:00 PM</span></div>
+    <div class="trow"><span>Today</span><span class="badge b-red">No phone · No website · 3 reviews · 4 photos</span></div>
+  </div>
+  <button class="btn big" id="startBtn" type="button">Start — find it on Maps →</button>
+</section>
+
+<!-- ============ SCREEN 1 : MAPS (customer view) ============ -->
+<section class="screen" id="s-maps">
+  <span class="tag" id="mapsTag">Live customer view — updates as you work</span>
+  <h1>Google Maps</h1>
+  <p class="sub">This is what a customer sees. It re-renders every time you publish something in the dashboard.</p>
+  <div class="two">
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>●●●</span></div>
+      <div class="gmaps" id="mapsBody"></div>
+    </div>
+    <div>
+      <div class="card" style="padding:18px">
+        <h2>Where you are in the flow</h2>
+        <ul class="listcheck" id="flowList"></ul>
+        <div class="mt" id="mapsCta"></div>
+      </div>
+      <div class="card" style="padding:18px;margin-top:16px" id="ownerTip"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SCREEN 2 : CLAIM ============ -->
+<section class="screen" id="s-claim">
+  <span class="tag">Step: Claim the business</span>
+  <h1>business.google.com</h1>
+  <p class="sub">Find your business and claim it. Google lets you claim an existing listing <b>before</b> verifying — verification options only appear after you start claiming.</p>
+  <div class="two">
+    <div class="card" style="padding:20px">
+      <h2>Search results</h2>
+      <div class="trow"><span>🏪 Kadal Coffee House</span><span class="badge b-blue">Matches your business</span></div>
+      <div class="trow"><span>☕ Kadal Coffee Point</span><span class="badge b-gray">Different business — do not claim</span></div>
+      <div class="trow"><span>🍵 Kadal Tea Stall</span><span class="badge b-gray">Different business — do not claim</span></div>
+      <div class="warnbox mt">⚠️ Rule: claim only the exact match. Claiming a duplicate or wrong business violates Google policy and can get the profile suspended.</div>
+      <div class="mt"><button class="btn" id="claimBtn" type="button">Claim this business →</button></div>
+    </div>
+    <div class="card" style="padding:20px" id="claimResult"></div>
+  </div>
+</section>
+
+<!-- ============ SCREEN 3 : VERIFY ============ -->
+<section class="screen" id="s-verify">
+  <span class="tag">Step: Verification</span>
+  <h1>Verify your business</h1>
+  <p class="sub">Verification is free — Google never charges to claim, manage or verify a profile. Options only appear <b>after</b> you start claiming.</p>
+  <div class="two">
+    <div class="card" style="padding:20px">
+      <h2>Choose a method</h2>
+      <div class="trow"><span>📹 Video verification <span class="badge b-green">Recommended</span></span><span><button class="btn" id="videoBtn" type="button">Use video</button></span></div>
+      <div class="trow"><span>📞 Phone or email</span><span class="badge b-gray">May not be offered</span></div>
+      <div class="trow"><span>📮 Postcard</span><span class="badge b-gray">May not be offered</span></div>
+      <p class="sub" style="margin-top:14px;font-size:12.5px">In this lab, video is the method offered — same as most new listings today.</p>
+    </div>
+    <div class="card" style="padding:20px" id="verifyBox">
+      <h2>Video verification</h2>
+      <p class="sub" style="margin-bottom:8px">One continuous recording, 1–2 minutes:</p>
+      <div class="verify-steps">
+        <div class="vstep" data-v="1"><div class="n">1</div><p><b>Signboard</b> — film the shop name clearly, straight on.</p></div>
+        <div class="vstep" data-v="2"><div class="n">2</div><p><b>Street &amp; surroundings</b> — pan across the street and next door so Google can match Maps/Street View.</p></div>
+        <div class="vstep" data-v="3"><div class="n">3</div><p><b>Interior</b> — sweep the room, seating, counter.</p></div>
+        <div class="vstep" data-v="4"><div class="n">4</div><p><b>Proof of business</b> — counter, menu, a drink being made. Keep faces and private info out of frame.</p></div>
+      </div>
+      <div class="progress"><i id="vprog"></i></div>
+      <button class="btn" id="recordBtn" type="button">● Start recording (simulate)</button>
+      <button class="btn ghost hidden" id="submitV" type="button">Submit for review →</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SCREEN 4 : DASHBOARD ============ -->
+<section class="screen" id="s-dash">
+  <span class="tag">Owner dashboard — business.google.com</span>
+  <h1>Kadal Coffee House</h1>
+  <p class="sub">Everything you publish here appears on the Maps listing instantly. Try it, then flip to the Maps tab.</p>
+  <div class="dash">
+    <aside class="dside" id="dashNav"></aside>
+    <div class="dmain" id="dashMain"></div>
+  </div>
+</section>
+
+<!-- ============ SCREEN 5 : DONE ============ -->
+<section class="screen" id="s-done">
+  <span class="tag">Workflow complete</span>
+  <h1>That's the whole client workflow 🎉</h1>
+  <div class="card" style="padding:20px;max-width:640px">
+    <ul class="listcheck">
+      <li>Found existing listing on Maps — didn't create a duplicate</li>
+      <li>Claimed it (exact-match rule)</li>
+      <li>Verified via video — signboard → street → interior → counter</li>
+      <li>Filled every profile field, categories, hours, attributes</li>
+      <li>Published posts, answered Q&amp;A, replied to reviews</li>
+      <li>Watched the customer listing update live</li>
+    </ul>
+    <p class="sub" style="margin-top:14px">Real engagements add: photo shoots, review-generation asks, monthly posts, and insights reviews. The mechanics are identical — only the account is real.</p>
+    <div class="mt"><button class="btn" id="againBtn" type="button">Run it again with a fresh shop →</button></div>
+  </div>
+</section>
+
+</main>
+
+<script>
+/* ================= STATE ================= */
+const SHOP = {
+  name:'Kadal Coffee House', addr:'4, Cross Street, Sai Baba Colony, Coimbatore 641011',
+  hours:{open:'07:00',close:'21:00'}, category:'Coffee shop'
+};
+const LS='gbpLab_v1';
+let S = load() || fresh();
+function fresh(){return {claimed:false, verified:false, dash:null, posts:[], qa:[], replies:{}, menu:[], photos:4, profile:{
+  name:SHOP.name, cats:['Coffee shop'], phone:'', website:'', desc:'', attrs:{dinein:true,takeaway:true,ac:false,wifi:false,parking:false,upi:false},
+  hours:{open:SHOP.hours.open, close:SHOP.hours.close}, opened:''},
+  reviews:[
+    {id:1,name:'Priya R',stars:5,text:'Good filter coffee, quick service. Will come again.',when:'2 weeks ago'},
+    {id:2,name:'Arun K',stars:4,text:'Decent snacks. Seating is small but clean.',when:'1 month ago'},
+    {id:3,name:'Meena S',stars:2,text:'Waited 20 minutes at lunch. Coffee was fine though.',when:'2 months ago'}
+  ], insights:{calls:0,dirs:0,views:0}}}
+function load(){try{return JSON.parse(localStorage.getItem(LS))}catch(e){return null}}
+function save(){localStorage.setItem(LS,JSON.stringify(S))}
+
+/* ================= NAV / SCREENS ================= */
+const SCREENS=['s-intro','s-maps','s-claim','s-verify','s-dash','s-done'];
+function show(id){SCREENS.forEach(s=>document.getElementById(s).classList.toggle('on',s===id));renderSteps();window.scrollTo(0,0)}
+function renderSteps(){
+  const order=['s-intro','s-maps','s-claim','s-verify','s-dash'];
+  const cur=SCREENS.find(s=>document.getElementById(s).classList.contains('on'));
+  const labels={ 's-intro':'Intro','s-maps':'Maps','s-claim':'Claim','s-verify':'Verify','s-dash':'Dashboard','s-done':'Done' };
+  document.getElementById('steps').innerHTML=order.map(s=>{
+    const i=order.indexOf(s), ci=order.indexOf(cur);
+    const cls=i<ci?'done':i===ci?'on':'';
+    return `<span class="step ${cls}">${i<ci?'✓ ':''}${labels[s]}</span>`;
+  }).join('');
+}
+function bump(k,n){S.insights[k]=(S.insights[k]||0)+(n||1);save();renderInsights?.()}
+
+/* ================= MAPS RENDER ================= */
+function starsHTML(n){return '★'.repeat(n)+'☆'.repeat(5-n)}
+function isOpen(){const now=new Date(),h=now.getHours()*60+now.getMinutes();const[oh,om]=S.profile.hours.open.split(':').map(Number);const[ch,cm]=S.profile.hours.close.split(':').map(Number);return h>=oh*60+om&&h<ch*60+cm}
+function openLabel(){const st=isOpen()?'Open':'Closed';return st+' · '+S.profile.hours.open+' – '+S.profile.hours.close}
+function avgRating(){if(!S.reviews.length)return 0;return (S.reviews.reduce((a,r)=>a+r.stars,0)/S.reviews.length).toFixed(1)}
+function renderMaps(){
+  const p=S.profile, claimed=S.claimed, verified=S.verified;
+  const phone=p.phone||(!claimed?'':'[add phone]');
+  const website=p.website||(!claimed?'':'[add website]');
+  const missing=[];
+  if(!p.phone)missing.push('✕ No phone number');
+  if(!p.website)missing.push('✕ No website');
+  if(!p.desc)missing.push('✕ No description');
+  if(!S.posts.length)missing.push('✕ No posts yet');
+  const open=isOpen();
+  document.getElementById('mapsBody').innerHTML=`
+    <div class="searchbar"><span class="dot"></span>coffee shop saibaba colony</div>
+    <div class="gcard">
+      <div class="ph"><span>${claimed?'Owner photo':'StreetView'}</span></div>
+      <div class="gpad">
+        <div class="gname">${esc(p.name)}${verified?'':' <span class="badge b-gray" style="font-size:10px">unclaimed</span>'}</div>
+        <div class="gsub-line">${esc(SHOP.addr)}</div>
+        <div class="grate"><span class="stars" style="color:#f4b400">${'★'.repeat(Math.round(avgRating()))}${'☆'.repeat(5-Math.round(avgRating()))}</span> ${avgRating()} · ${p.cats.join(' · ')} · ${S.photos} photos</div>
+        <div class="gsub-line" style="color:${open?'#137333':'#d93025'};font-weight:600">● ${openLabel()}</div>
+        ${p.desc?`<div class="gsub-line" style="margin-top:8px;font-size:13px">${esc(p.desc.slice(0,140))}${p.desc.length>140?'…':''}</div>`:''}
+      </div>
+      ${missing.length?`<div class="gmiss">${missing.map(m=>`<span>${m}</span>`).join('')}</div>`:''}
+      <div class="gactions">
+        <span class="gbtn primary">Directions</span>
+        ${p.phone?`<span class="gbtn">📞 Call</span>`:''}
+        ${p.website?`<span class="gbtn">🌐 Website</span>`:''}
+        <span class="gbtn">🔖 Save</span>
+      </div>
+    </div>
+    ${S.posts.length?`<div class="gcard" style="margin:0 14px 16px;padding:14px 16px">
+      <div style="font-size:12px;font-weight:700;color:var(--gsub);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">From the owner</div>
+      ${S.posts.slice(0,2).map(po=>`<div style="margin-bottom:10px"><b style="font-size:13px">${esc(po.title||po.tag)}</b><div style="font-size:13px;color:#3c4043;margin-top:2px">${esc(po.text)}</div></div>`).join('')}
+    </div>`:''}
+    <div class="gcard" style="margin:0 14px 16px;padding:14px 16px">
+      <div style="font-size:12px;font-weight:700;color:var(--gsub);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">Reviews (${S.reviews.length})</div>
+      ${S.reviews.slice(0,3).map(r=>`<div style="padding:8px 0;border-bottom:1px solid #f0f0f0">
+        <b style="font-size:13px">${esc(r.name)}</b> <span class="stars" style="color:#f4b400;font-size:12px">${starsHTML(r.stars)}</span>
+        <div style="font-size:13px;color:#3c4043;margin-top:2px">"${esc(r.text)}"</div>
+        ${S.replies[r.id]?`<div class="rreply">Owner: ${esc(S.replies[r.id])}</div>`:''}
+      </div>`).join('')}
+      <div style="font-size:12px;color:var(--gblue);margin-top:8px">See all reviews →</div>
+    </div>
+    ${S.qa.length?`<div class="gcard" style="margin:0 14px 16px;padding:14px 16px">
+      <div style="font-size:12px;font-weight:700;color:var(--gsub);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">Questions & answers</div>
+      ${S.qa.slice(0,3).map(q=>`<div style="padding:6px 0;font-size:13px"><b>Q: ${esc(q.q)}</b><br><span style="color:#3c4043">A: ${esc(q.a)}</span></div>`).join('')}
+    </div>`:''}
+    ${S.menu.length?`<div class="gcard" style="margin:0 14px 16px;padding:14px 16px">
+      <div style="font-size:12px;font-weight:700;color:var(--gsub);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">Menu</div>
+      ${S.menu.slice(0,5).map(m=>`<div class="trow" style="padding:7px 0"><span>${esc(m.name)}</span><b>₹${esc(m.price)}</b></div>`).join('')}
+    </div>`:''}`;
+}
+function renderFlow(){
+  const steps=[['Find listing',true],['Claim',S.claimed],['Verify',S.verified],['Optimize',S.dash&&S.dash.profileFilled],['Publish',S.posts.length>0||S.qa.length>0]];
+  document.getElementById('flowList').innerHTML=steps.map(([l,d])=>`<li style="${d?'':'color:var(--gsub)'}">${d?'✓':'○'} ${l}</li>`).join('');
+  const c=document.getElementById('mapsCta');
+  if(!S.claimed)c.innerHTML='<button class="btn" id="goClaim">This listing is unclaimed — claim it →</button>';
+  else if(!S.verified)c.innerHTML='<button class="btn" id="goVerify">Claimed ✓ — now verify →</button>';
+  else if(!S.dash)c.innerHTML='<button class="btn" id="goDash">Verified ✓ — open dashboard →</button>';
+  else c.innerHTML='<button class="btn" id="goDash2">Back to dashboard →</button>';
+  ['goClaim','goVerify','goDash','goDash2'].forEach(id=>{const b=document.getElementById(id);if(b)b.onclick=()=>show({goClaim:'s-claim',goVerify:'s-verify',goDash:'s-dash',goDash2:'s-dash'}[id])});
+  document.getElementById('ownerTip').innerHTML=S.verified
+    ?'<h2 style="font-size:15px">💡 Owner tip</h2><p style="font-size:13px;color:var(--gsub);line-height:1.55">Post weekly, reply to every review within 24h, add a fresh photo monthly. Complete profiles rank higher — you just saw the "missing info" list shrink.</p>'
+    :'<h2 style="font-size:15px">What happens next</h2><p style="font-size:13px;color:var(--gsub);line-height:1.55">Once the owner claims and verifies, every field below becomes editable — and this exact listing updates in real time.</p>';
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+/* ================= CLAIM ================= */
+document.getElementById('claimBtn').onclick=()=>{
+  S.claimed=true;save();
+  document.getElementById('claimResult').innerHTML=`<div class="okbox"><b>✓ Business claimed</b><br><span style="font-size:13px">"Kadal Coffee House" is now linked to this account. Next: verification — options appear only after claiming.</span></div><div class="mt"><button class="btn" id="toVerify">Continue to verification →</button></div>`;
+  document.getElementById('toVerify').onclick=()=>show('s-verify');
+  bump('views');renderMaps();renderFlow();
+};
+
+/* ================= VERIFY ================= */
+let vprog=0;
+document.getElementById('videoBtn').onclick=()=>{
+  const btn=document.getElementById('recordBtn');
+  btn.classList.remove('hidden');
+  document.getElementById('verifyBox').querySelector('.vstep');
+};
+document.getElementById('recordBtn').onclick=function(){
+  this.disabled=true;this.textContent='● Recording…';
+  const steps=[...document.querySelectorAll('.vstep')];
+  let i=0;
+  const iv=setInterval(()=>{
+    if(i<steps.length){steps[i].classList.add('done');i++;
+      document.getElementById('vprog').style.width=(i/steps.length*100)+'%';
+    }else{clearInterval(iv);
+      document.getElementById('submitV').classList.remove('hidden');
+      this.textContent='✓ Recording complete — review & submit';
+    }
+  },900);
+};
+document.getElementById('submitV').onclick=()=>{
+  S.verified=true;save();
+  document.getElementById('verifyBox').insertAdjacentHTML('beforeend','<div class="okbox mt"><b>✓ Verified!</b><br><span style="font-size:13px">Google confirmed the video. Your profile is now manageable — welcome to the dashboard.</span></div><div class="mt"><button class="btn" id="toDash">Open dashboard →</button></div>');
+  document.getElementById('toDash').onclick=()=>{initDash();show('s-dash')};
+  bump('views');renderMaps();renderFlow();
+};
+
+/* ================= DASHBOARD ================= */
+let dashTab='overview';
+function initDash(){if(!S.dash)S.dash={profileFilled:false};save()}
+const TABS=[['overview','Overview'],['profile','Edit profile'],['posts','Posts'],['reviews','Reviews'],['qa','Q&A'],['photos','Photos'],['menu','Menu'],['insights','Insights']];
+function renderDash(){
+  document.getElementById('dashNav').innerHTML=TABS.map(([k,l])=>`<button class="ditem ${dashTab===k?'on':''}" data-t="${k}">${l}</button>`).join('');
+  document.querySelectorAll('.ditem').forEach(b=>b.onclick=()=>{dashTab=b.dataset.t;renderDash()});
+  const m=document.getElementById('dashMain');
+  const p=S.profile;
+  if(dashTab==='overview'){
+    const missing=[!p.phone&&'phone',!p.website&&'website',!p.desc&&'description',!S.posts.length&&'posts',!S.qa.length&&'Q&A'].filter(Boolean);
+    m.innerHTML=`<h2>Overview</h2><p class="sub">Profile strength: <b>${Math.round((6-missing.length)/6*100)}%</b> ${missing.length?`— missing: ${missing.join(', ')}`:'— looks complete!'}</p>
+    <div class="statgrid">${stat('Calls',S.insights.calls)}${stat('Direction requests',S.insights.dirs)}${stat('Website clicks',S.insights.views)}${stat('Photos',S.photos)}</div>
+    <div class="okbox">${S.verified?'✓ Profile verified and live':'⚠ Not verified yet'}</div>
+    <p class="simtag">* Simulated numbers for practice — real GBP shows real insights.</p>`;
+  }
+  if(dashTab==='profile'){
+    m.innerHTML=`<h2>Edit profile</h2>
+    <div class="field"><label>Business name</label><input type="text" id="f-name" value="${esc(p.name)}"></div>
+    <div class="field"><label>Categories</label><div class="chips">${['Coffee shop','Tea house','Café','Breakfast restaurant','Fast food restaurant'].map(c=>`<button class="chip ${p.cats.includes(c)?'on':''}" data-c="${c}">${c}</button>`).join('')}</div><div class="hint">1 primary + up to 9 secondary. Fewest that describe the core business.</div></div>
+    <div class="field"><label>Phone</label><input type="tel" id="f-phone" value="${esc(p.phone)}" placeholder="+91 …"></div>
+    <div class="field"><label>Website</label><input type="url" id="f-web" value="${esc(p.website)}" placeholder="https://…"></div>
+    <div class="field"><label>Description (750 max)</label><textarea id="f-desc" maxlength="750">${esc(p.desc)}</textarea><div class="hint"><span id="dcount">${p.desc.length}</span>/750 — no links, no prices, no keyword stuffing</div></div>
+    <div class="field"><label>Hours (daily)</label><div style="display:flex;gap:10px"><input type="time" id="f-open" value="${p.hours.open}"><input type="time" id="f-close" value="${p.hours.close}"></div></div>
+    <div class="field"><label>Attributes</label><div class="chips">${[['dinein','Dine-in'],['takeaway','Takeaway'],['ac','Air-conditioned'],['wifi','Wi-Fi'],['parking','Parking'],['upi','UPI payments']].map(([k,l])=>`<button class="chip ${p.attrs[k]?'on':''}" data-a="${k}">${l}</button>`).join('')}</div></div>
+    <div class="savebar"><button class="btn" id="saveProfile">Save changes</button><span class="saved hidden" id="savedMsg">✓ Saved — check the Maps tab!</span></div>`;
+    m.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const c=b.dataset.c;p.cats.includes(c)?p.cats=p.cats.filter(x=>x!==c):p.cats.push(c);renderDash()});
+    m.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{p.attrs[b.dataset.a]=!p.attrs[b.dataset.a];renderDash()});
+    document.getElementById('f-desc').oninput=e=>document.getElementById('dcount').textContent=e.target.value.length;
+    document.getElementById('saveProfile').onclick=()=>{
+      p.name=document.getElementById('f-name').value||p.name;
+      p.phone=document.getElementById('f-phone').value.trim();
+      p.website=document.getElementById('f-web').value.trim();
+      p.desc=document.getElementById('f-desc').value.trim();
+      p.hours.open=document.getElementById('f-open').value||p.hours.open;
+      p.hours.close=document.getElementById('f-close').value||p.hours.close;
+      S.dash.profileFilled=true;save();
+      document.getElementById('savedMsg').classList.remove('hidden');
+      renderMaps();renderFlow();
+    };
+  }
+  if(dashTab==='posts'){
+    m.innerHTML=`<h2>Posts</h2><p class="sub">Posts expire after 7 days (offers/events) or stay as updates. Real photos beat stock — 5.6× more clicks.</p>
+    <div class="card" style="padding:16px;margin-bottom:18px">
+      <div class="field"><label>Type</label><select id="np-type"><option>Update</option><option>Offer</option><option>Event</option></select></div>
+      <div class="field"><label>Title</label><input type="text" id="np-title" placeholder="e.g. Sunday filter kaapi combo"></div>
+      <div class="field"><label>Text (include a CTA: call, visit, order)</label><textarea id="np-text" placeholder="What's happening at Kadal Coffee House this week?"></textarea></div>
+      <button class="btn" id="np-add">Publish post</button>
+    </div>
+    ${S.posts.length?S.posts.map((po,i)=>`<div class="postitem"><span class="ptag">${esc(po.tag)}</span><div class="ptxt">${esc(po.text)}</div><div class="pmeta"><span>${esc(po.title||'')}</span><button class="btn danger" style="padding:4px 10px;font-size:12px" data-del="${i}">Delete</button></div></div>`).join(''):'<p class="sub">No posts yet — publish your first one.</p>'}`;
+    document.getElementById('np-add').onclick=()=>{
+      const t=document.getElementById('np-type').value.toLowerCase(),x=document.getElementById('np-title').value.trim(),x2=document.getElementById('np-text').value.trim();
+      if(!x2)return alert('Write something first');
+      S.posts.unshift({tag:t[0].toUpperCase()+t.slice(1),title:x,text:x2});save();renderDash();renderMaps();bump('views');
+    };
+    m.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{S.posts.splice(+b.dataset.del,1);save();renderDash();renderMaps()});
+  }
+  if(dashTab==='reviews'){
+    m.innerHTML=`<h2>Reviews</h2><p class="sub">Reply to every review — responses are public and are themselves a ranking signal. Aim for 100+ words across your replies.</p>
+    ${S.reviews.map(r=>`<div class="rev"><div class="rname">${esc(r.name)} <span class="stars" style="color:#f4b400">${starsHTML(r.stars)}</span> <span class="badge b-gray">${r.when}</span></div>
+      <div class="rtext">"${esc(r.text)}"</div>
+      ${S.replies[r.id]?`<div class="rreply">You: ${esc(S.replies[r.id])}</div>`:`<div class="replybox"><input type="text" placeholder="Write a public reply…" id="rp-${r.id}"><button class="btn" data-rep="${r.id}" style="padding:9px 16px">Reply</button></div>`}
+    </div>`).join('')}
+    <div class="mt"><button class="btn ghost" id="addRev">+ Simulate a new 5★ review</button></div>`;
+    m.querySelectorAll('[data-rep]').forEach(b=>b.onclick=()=>{const v=document.getElementById('rp-'+b.dataset.rep).value.trim();if(!v)return;S.replies[b.dataset.rep]=v;save();bump('views');renderDash();renderMaps()});
+    document.getElementById('addRev').onclick=()=>{S.reviews.unshift({id:Date.now(),name:'New Customer',stars:5,text:'Just visited — friendly staff and great coffee!',when:'just now'});save();renderDash();renderMaps()};
+  }
+  if(dashTab==='qa'){
+    m.innerHTML=`<h2>Questions &amp; Answers</h2><p class="sub">Seed common questions yourself — unanswered questions sit on your listing looking abandoned.</p>
+    <div class="card" style="padding:16px;margin-bottom:18px">
+      <div class="field"><label>Question</label><input type="text" id="nq-q" placeholder="e.g. Do you have parking?"></div>
+      <div class="field"><label>Answer (as the owner)</label><input type="text" id="nq-a" placeholder="Your answer…"></div>
+      <button class="btn" id="nq-add">Post answer</button>
+    </div>
+    ${S.qa.map((q,i)=>`<div class="rev"><div class="rname">Q: ${esc(q.q)}</div><div class="rtext" style="color:var(--gsub)">A: ${esc(q.a)} <button class="btn danger" style="padding:2px 8px;font-size:11px" data-qdel="${i}">✕</button></div></div>`).join('')||'<p class="sub">No Q&A yet.</p>'}`;
+    document.getElementById('nq-add').onclick=()=>{const q=document.getElementById('nq-q').value.trim(),a=document.getElementById('nq-a').value.trim();if(q&&a){S.qa.unshift({q,a});save();renderDash();renderMaps()}};
+    m.querySelectorAll('[data-qdel]').forEach(b=>b.onclick=()=>{S.qa.splice(+b.dataset.qdel,1);save();renderDash();renderMaps()});
+  }
+  if(dashTab==='photos'){
+    m.innerHTML=`<h2>Photos</h2><p class="sub">${S.photos} photos live. Aim for 25+ — storefront, interior, drinks, food, team. Fresh photos monthly.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin:14px 0">
+      ${Array.from({length:S.photos},(_,i)=>`<div style="aspect-ratio:1;border-radius:8px;background:linear-gradient(135deg,#e8dcc4,#d9c39a);display:flex;align-items:center;justify-content:center;font-size:11px;color:#6d5638">Photo ${i+1}</div>`).join('')}
+    </div>
+    <button class="btn" id="addPhoto">+ Add photo (simulate)</button>
+    <p class="simtag" style="margin-top:8px">In real GBP you'd upload real shots — 15-shot plan in the pack.</p>`;
+    document.getElementById('addPhoto').onclick=()=>{S.photos++;save();renderDash();renderMaps()};
+  }
+  if(dashTab==='menu'){
+    m.innerHTML=`<h2>Menu / Products</h2><p class="sub">Show items with prices — customers see this on the listing and it feeds "popular items".</p>
+    <div class="card" style="padding:16px;margin-bottom:18px">
+      <div style="display:flex;gap:10px"><input type="text" id="mi-n" placeholder="Item name" style="flex:2"><input type="text" id="mi-p" placeholder="₹ price" style="flex:1"><button class="btn" id="mi-add">Add</button></div>
+    </div>
+    ${S.menu.map((it,i)=>`<div class="trow"><span>${esc(it.name)}</span><span><b>₹${esc(it.price)}</b> <button class="btn danger" style="padding:2px 8px;font-size:11px" data-mdel="${i}">✕</button></span></div>`).join('')||'<p class="sub">No items yet.</p>'}`;
+    document.getElementById('mi-add').onclick=()=>{const n=document.getElementById('mi-n').value.trim(),p=document.getElementById('mi-p').value.trim();if(n&&p){S.menu.push({name:n,price:p});save();renderDash();renderMaps()}};
+    m.querySelectorAll('[data-mdel]').forEach(b=>b.onclick=()=>{S.menu.splice(+b.dataset.mdel,1);save();renderDash();renderMaps()});
+  }
+  if(dashTab==='insights'){
+    m.innerHTML=`<h2>Insights</h2><p class="sub">What customers do after finding you.</p>
+    <div class="statgrid">${stat('Phone calls',S.insights.calls)}${stat('Direction requests',S.insights.dirs)}${stat('Website clicks',S.insights.views)}${stat('Photo views',S.photos*37)}</div>
+    <div class="card" style="padding:16px"><h2 style="font-size:15px">How to read this</h2>
+    <ul class="listcheck" style="margin-top:8px">
+      <li>High directions but low calls → maybe add a call CTA post</li>
+      <li>High views, low clicks → photos or description need work</li>
+      <li>Check monthly — trends beat single days</li>
+    </ul><p class="simtag">Simulated — real numbers come from the GBP dashboard.</p></div>`;
+  }
+}
+function stat(l,v){return `<div class="stat"><b>${v}</b><span>${l}</span></div>`}
+function renderInsights(){if(dashTab==='insights'||dashTab==='overview')renderDash()}
+
+/* ================= BOOT / EVENTS ================= */
+document.getElementById('startBtn').onclick=()=>{S.insights.views++;save();renderMaps();renderFlow();show('s-maps')};
+document.getElementById('againBtn').onclick=()=>{localStorage.removeItem(LS);location.reload()};
+document.getElementById('resetBtn').onclick=()=>{if(confirm('Reset the whole lab?')){localStorage.removeItem(LS);location.reload()}};
+document.addEventListener('DOMContentLoaded',()=>{renderMaps();renderFlow();renderSteps()});
+</script>
+</body>
+</html>
